@@ -26,6 +26,11 @@ scan at the printer; the PDF lands in a folder on this Mac.
    `AdfState` changes from empty to `ScannerAdfLoaded` it waits a few seconds, then
    scans the stack. A button press during the wait wins.
 
+5. **After scanning (optional).** A shell command runs in a login shell 2 minutes after
+   the last saved scan (debounced, at most every 10 minutes); output goes to the log.
+   Here it starts the `scans-ablegen-auto` prompt as a background Claude Code session
+   (`claude --bg` in `~/SynologyDrive`), which turns new scans into Todoist tasks.
+
 Output: PDF (optionally searchable via Vision OCR) or JPEG, named
 `Scan yyyy-MM-dd HH.mm.ss`. Activity log: `~/Library/Logs/ScanToMac.log`.
 

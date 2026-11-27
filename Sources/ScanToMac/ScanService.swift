@@ -39,6 +39,10 @@ final class ScanService: ObservableObject {
     private var feederLoaded: Bool?
     private var feederPolling = false
     private var autoScanTask: Task<Void, Never>?
+    private var afterScanTask: Task<Void, Never>?
+    private var lastAfterScanRun: Date?
+    /// Never start the after-scan command more often than this.
+    private let afterScanMinInterval: TimeInterval = 600
 
     /// The printer to talk to: the configured host, else the first one Bonjour found.
     var printerHost: String? {
@@ -217,11 +221,55 @@ final class ScanService: ObservableObject {
                    body: "\(pages.count) page\(pages.count == 1 ? "" : "s") → \(urls[0].lastPathComponent)",
                    file: urls[0])
             perform(profile.after, on: urls)
+            scheduleAfterScanCommand()
         } catch {
             ActivityLog.write("Scan failed: \(error.localizedDescription)")
             phase = .failed(error.localizedDescription)
             notify(title: "Scan failed", body: error.localizedDescription, file: nil)
         }
+    }
+
+    // MARK: After-scan command
+
+    /// Debounced: each saved scan restarts the wait, so a batch triggers one run.
+    private func scheduleAfterScanCommand() {
+        let command = settings.afterScanCommand.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !command.isEmpty else { return }
+        afterScanTask?.cancel()
+        var wait = TimeInterval(max(10, settings.afterScanDelay))
+        if let last = lastAfterScanRun {
+            wait = max(wait, afterScanMinInterval - Date().timeIntervalSince(last))
+        }
+        afterScanTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            guard !Task.isCancelled, let self else { return }
+            self.lastAfterScanRun = Date()
+            self.afterScanTask = nil
+            await Self.runAfterScan(command)
+        }
+    }
+
+    nonisolated private static func runAfterScan(_ command: String) async {
+        ActivityLog.write("Running after-scan command")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = ["-lc", command] // login shell: PATH as in Terminal
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do {
+            try process.run()
+        } catch {
+            ActivityLog.write("After-scan command could not start: \(error.localizedDescription)")
+            return
+        }
+        let output = await Task.detached {
+            String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        }.value
+        process.waitUntilExit()
+        let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        ActivityLog.write("After-scan command exited \(process.terminationStatus)"
+                          + (trimmed.isEmpty ? "" : ": \(trimmed.prefix(500))"))
     }
 
     // MARK: Feeder auto-scan

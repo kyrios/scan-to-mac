@@ -175,6 +175,21 @@ struct SettingsView: View {
             }
 
             Section {
+                TextField("Command", text: $settings.afterScanCommand,
+                          prompt: Text("e.g. a script or claude --bg …"), axis: .vertical)
+                    .lineLimit(2...5)
+                    .font(.system(.body, design: .monospaced))
+                Stepper("Run \(settings.afterScanDelay) s after the last scan",
+                        value: $settings.afterScanDelay, in: 10...1800, step: 10)
+            } header: {
+                Text("After scanning")
+            } footer: {
+                Text("Runs in a login shell once scans were saved; more scans during the wait are "
+                     + "handled by the same run, and it runs at most every 10 minutes. Output goes to the log.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 Toggle("Open at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
                 if let loginError { Text(loginError).foregroundStyle(.red) }

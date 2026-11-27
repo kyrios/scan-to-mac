@@ -52,6 +52,10 @@ final class AppSettings: ObservableObject {
     }
     /// Seconds to wait after the paper arrives, so a stack can be finished or a button pressed.
     @Published var autoScanDelay: Int { didSet { defaults.set(autoScanDelay, forKey: "autoScanDelay") } }
+    /// Shell command run (via zsh -lc) after scans were saved, e.g. to file them.
+    @Published var afterScanCommand: String { didSet { defaults.set(afterScanCommand, forKey: "afterScanCommand") } }
+    /// Seconds to wait after the last saved scan before running it (batches several letters).
+    @Published var afterScanDelay: Int { didSet { defaults.set(afterScanDelay, forKey: "afterScanDelay") } }
     @Published var profiles: [ScanFunction: ScanProfile] {
         didSet {
             let byName = Dictionary(uniqueKeysWithValues: profiles.map { ($0.key.rawValue, $0.value) })
@@ -71,6 +75,8 @@ final class AppSettings: ObservableObject {
         autoScanFeeder = defaults.bool(forKey: "autoScanFeeder")
         autoScanFunction = defaults.string(forKey: "autoScanFunction").flatMap(ScanFunction.init(rawValue:)) ?? .file
         autoScanDelay = defaults.object(forKey: "autoScanDelay") as? Int ?? 5
+        afterScanCommand = defaults.string(forKey: "afterScanCommand") ?? ""
+        afterScanDelay = defaults.object(forKey: "afterScanDelay") as? Int ?? 120
 
         var loaded: [ScanFunction: ScanProfile] = [:]
         if let data = defaults.data(forKey: "profiles"),
