@@ -28,7 +28,7 @@ final class ProtocolTests: XCTestCase {
     }
 
     func testSanitizeName() {
-        XCTAssertEqual(PushScanProtocol.sanitizeName("Thorsten’s MacBook Pro"), "Thorstens MacBo")
+        XCTAssertEqual(PushScanProtocol.sanitizeName("Anna’s MacBook Pro"), "Annas MacBook P")
         XCTAssertEqual(PushScanProtocol.sanitizeName("Büro;\"Mac\""), "BuroMac")
     }
 

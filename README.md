@@ -28,8 +28,10 @@ scan at the printer; the PDF lands in a folder on this Mac.
 
 5. **After scanning (optional).** A shell command runs in a login shell 2 minutes after
    the last saved scan (debounced, at most every 10 minutes); output goes to the log.
-   Here it runs the `scans-ablegen-auto` prompt headless (`claude -p --permission-mode auto`
-   in `~/SynologyDrive`), which turns new scans into Todoist tasks; its report lands in the log.
+   Example: run a Claude Code prompt headless that files new scans or turns them into
+   tasks, e.g. `cd ~/Scans && claude -p --permission-mode auto "File the new scans …"`.
+   Use the normal `claude auth login` for this; a `claude setup-token` token only grants
+   model access, without your claude.ai skills and connectors.
 
 Output: PDF (optionally searchable via Vision OCR) or JPEG, named
 `Scan yyyy-MM-dd HH.mm.ss`. Activity log: `~/Library/Logs/ScanToMac.log`.
@@ -45,5 +47,7 @@ SCANTOMAC_PRINTER=192.168.3.12 SCANTOMAC_OUT=/tmp/out swift test --filter Brothe
 On first launch macOS asks for local network access; allow it. The app adds itself
 to the login items once (toggle in Settings).
 
-Brother's own helper was disabled for this user with
+To keep Brother's own helper from competing for UDP 54925, disable it for your user:
 `launchctl disable gui/$(id -u)/com.brother.LOGINserver` (undo with `enable`).
+A printer with a USB cable to a computer sends "Scan to PC" over USB instead of the
+network, so unplug USB for network push scans.
